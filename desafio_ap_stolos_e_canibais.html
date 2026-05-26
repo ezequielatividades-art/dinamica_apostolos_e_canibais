@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Desafio: Apóstolos e Canibais (Global)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 4/3;
+            background-color: #000;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8), inset 0 0 30px rgba(0,0,0,0.5);
+            border: 8px solid #4a4e69; 
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        /* Efeito de Monitor CRT Retrô */
+        #game-wrapper::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(26, 26, 46, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+            color: #fff;
+            text-align: center;
+            z-index: 20;
+            transition: opacity 0.3s;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: #f2e9e4;
+            text-shadow: 4px 4px 0px #22223b;
+            line-height: 1.5;
+            padding: 0 10px;
+        }
+
+        p {
+            font-size: 10px;
+            line-height: 1.8;
+            max-width: 85%;
+            color: #c9ada7;
+            margin-bottom: 30px;
+        }
+
+        button {
+            background-color: #9a8c98;
+            color: #22223b;
+            border: 4px solid #f2e9e4;
+            padding: 15px 20px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 4px 4px 0px #4a4e69;
+            text-transform: uppercase;
+            transition: transform 0.1s;
+            margin: 10px;
+        }
+
+        button:active {
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px #4a4e69;
+        }
+
+        .alert-text { color: #e63946; font-size: 16px; margin-bottom: 20px; animation: pulse 1s infinite; }
+        .win-text { color: #2a9d8f; font-size: 20px; margin-bottom: 20px; animation: pulse 1s infinite; text-shadow: 2px 2px 0px #fff; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        #ui-layer {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            z-index: 10;
+        }
+        
+        #move-boat-btn { background-color: #e76f51; color: #fff; border-color: #f4a261; box-shadow: 4px 4px 0px #8b3a2b; display: none; }
+        #move-boat-btn:active { box-shadow: 0px 0px 0px #8b3a2b; }
+        
+        #oracle-btn { background-color: #2a9d8f; color: #fff; border-color: #e9c46a; box-shadow: 4px 4px 0px #21867a; margin-left: 20px; }
+        #oracle-btn:active { box-shadow: 0px 0px 0px #21867a; }
+
+        #stats-hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            font-size: 12px;
+            text-shadow: 2px 2px 0px #000;
+            z-index: 5;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        input[type="text"] {
+            background: #22223b;
+            color: #f2e9e4;
+            border: 4px solid #9a8c98;
+            padding: 10px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            width: 250px;
+        }
+        input[type="text"]:focus { outline: none; border-color: #f2e9e4; }
+
+        #ranking-table {
+            width: 85%;
+            max-width: 650px;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 10px;
+            background: rgba(0,0,0,0.5);
+        }
+        #ranking-table th, #ranking-table td {
+            padding: 10px;
+            border-bottom: 2px solid #4a4e69;
+        }
+        #ranking-table th { color: #f4a261; }
+        .rank-win { color: #2a9d8f; }
+        .rank-lose { color: #e63946; }
+
+        .rules-container {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #9a8c98;
+            padding: 15px;
+            margin-bottom: 20px;
+            max-width: 80%;
+            text-align: left;
+            border-radius: 8px;
+        }
+        .highlight { color: #f4a261; font-size: 12px; margin-bottom: 10px; text-align: center; line-height: 1.5; }
+        .rules-list { color: #c9ada7; font-size: 10px; line-height: 1.6; padding-left: 20px; margin: 0; }
+        .rules-list li { margin-bottom: 10px; }
+
+    </style>
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="stats-hud">
+        <div id="moves-counter">Jogadas: 0</div>
+        <div id="time-counter">Tempo: 0s</div>
+    </div>
+
+    <div id="ui-layer">
+        <button id="move-boat-btn">ATRAVESSAR BARCO</button>
+        <button id="oracle-btn" class="hidden" onclick="askOracle()">✨ ORÁCULO</button>
+    </div>
+
+    <div id="oracle-modal" class="screen hidden" style="background: rgba(0,0,0,0.85); z-index: 30;">
+        <h2 style="color: #e9c46a;">✨ VISÃO DO ORÁCULO</h2>
+        <p id="oracle-text" style="font-size: 14px; max-width: 80%; line-height: 2; color: #a8dadc;"></p>
+        <button onclick="closeOracle()">AGRADECER E FECHAR</button>
+    </div>
+
+    <div id="start-screen" class="screen">
+        <h1 id="main-title">O ENIGMA DO RIO</h1>
+        <div class="rules-container">
+            <p class="highlight" id="rule-objective">OBJETIVO: Transportar todos para a margem direita em segurança.</p>
+            <ul class="rules-list">
+                <li>O barco leva <strong>no máximo 2</strong> pessoas e precisa de <strong>pelo menos 1</strong> para navegar.</li>
+                <li><strong style="color: #e63946;">REGRA DE OURO:</strong> <span id="rule-danger">Se em qualquer margem os Canibais forem MAIORIA, os Apóstolos são devorados e é Fim de Jogo!</span></li>
+                <li>Os passageiros dentro do barco contam junto com a margem onde ele está parado.</li>
+                <li><strong>COMO JOGAR:</strong> Clique nos personagens para movê-los.</li>
+            </ul>
+        </div>
+        <button onclick="startGame()">INICIAR DESAFIO</button>
+        <button onclick="showRanking()">VER PLACAR</button>
+        
+        <div id="theme-creator" style="margin-top: 15px; border-top: 2px dashed #4a4e69; padding-top: 15px; max-width: 80%;">
+            <p style="font-size: 10px; color: #a8dadc; margin-bottom: 10px;">✨ IA: CRIE SEU PRÓPRIO TEMA DO JOGO</p>
+            <input type="text" id="custom-theme-input" placeholder="Ex: Gatos vs Cachorros" style="margin-bottom: 10px;">
+            <br>
+            <button id="gen-theme-btn" onclick="applyCustomTheme()" style="background: #457b9d; color: #fff; border-color: #a8dadc;">✨ GERAR TEMA</button>
+        </div>
+    </div>
+
+    <div id="end-screen" class="screen hidden">
+        <h1 id="end-title">FIM DE JOGO</h1>
+        <p id="end-desc">Os Canibais ficaram em maioria!</p>
+        <div id="end-stats" class="win-text">Jogadas: 0 | Tempo: 0s</div>
+        <div id="story-box" style="font-size: 10px; color: #e9c46a; max-width: 80%; margin-bottom: 20px; min-height: 60px; border: 2px dashed #4a4e69; padding: 15px; background: rgba(0,0,0,0.5);">✨ Tecendo a crônica da sua jornada...</div>
+        <p style="font-size: 10px; color: #fff; margin-bottom: 10px;">REGISTRE SEU NOME NO RANKING:</p>
+        <input type="text" id="player-name" maxlength="12" placeholder="SEU NOME/APELIDO">
+        <br>
+        <button id="save-btn" onclick="saveScore()">SALVAR NO PLACAR</button>
+    </div>
+
+    <div id="ranking-screen" class="screen hidden">
+        <h1 style="color: #f4a261;">HALL DA FAMA</h1>
+        <table id="ranking-table">
+            <thead>
+                <tr>
+                    <th>POS</th>
+                    <th>NOME</th>
+                    <th>STATUS</th>
+                    <th>JOGADAS</th>
+                    <th>TEMPO</th>
+                </tr>
+            </thead>
+            <tbody id="ranking-body">
+                <tr><td colspan="5" style="text-align:center;">CARREGANDO PLACAR...</td></tr>
+            </tbody>
+        </table>
+        <div>
+            <button onclick="hideRanking()">VOLTAR</button>
+            <button onclick="startGame()">JOGAR DE NOVO</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // CONFIGURAÇÃO DO SEU BANCO DE DADOS FIREBASE
+    // ==========================================
+    const firebaseConfig = {
+        apiKey: "SUA_API_KEY_AQUI",
+        authDomain: "SEU_PROJECT_ID.firebaseapp.com",
+        databaseURL: "https://SEU_PROJECT_ID-default-rtdb.firebaseio.com",
+        projectId: "SEU_PROJECT_ID",
+        storageBucket: "SEU_PROJECT_ID.appspot.com",
+        messagingSenderId: "SEU_SENDER_ID",
+        appId: "SEU_APP_ID"
+    };
+
+    let database = null;
+    let localRankingMemory = []; // Variável em memória para o fallback
+
+    try {
+        if (firebaseConfig.apiKey !== "SUA_API_KEY_AQUI") {
+            firebase.initializeApp(firebaseConfig);
+            database = firebase.database();
+        }
+    } catch (e) {
+        console.error("Erro ao conectar ao Firebase:", e);
+    }
+
+    // Canvas Setup
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const GAME_WIDTH = 800;
+    const GAME_HEIGHT = 600;
+    canvas.width = GAME_WIDTH;
+    canvas.height = GAME_HEIGHT;
+
+    // UI Elements
+    const moveBoatBtn = document.getElementById('move-boat-btn');
+    const startScreen = document.getElementById('start-screen');
+    const endScreen = document.getElementById('end-screen');
+    const rankingScreen = document.getElementById('ranking-screen');
+    const movesCounter = document.getElementById('moves-counter');
+    const timeCounter = document.getElementById('time-counter');
+    const playerNameInput = document.getElementById('player-name');
+
+    // ==========================================
+    // INTEGRAÇÃO GEMINI API (LLM) E TEMAS
+    // ==========================================
+    const apiKey = ""; // Injetado automaticamente pelo ambiente
+
+    let themeGood = "Apóstolos";
+    let themeBad = "Canibais";
+    let themeColorGood = "#f8f9fa";
+    let themeColorBad = "#588157";
+
+    async function callGemini(prompt, systemInstruction) {
+        const delays = [1000, 2000, 4000, 8000, 16000];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        
+        const payload = {
+            contents: [{ parts: [{ text: prompt }] }]
+        };
+        if (systemInstruction) {
+            payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+        }
+
+        for (let i = 0; i < delays.length; i++) {
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text || "Os deuses estão em silêncio.";
+            } catch (error) {
+                if (i === delays.length - 1) return "✨ A névoa mística impede a visão do Oráculo no momento. Tente novamente mais tarde.";
+                await new Promise(res => setTimeout(res, delays[i]));
+            }
+        }
+    }
+
+    async function callGeminiJSON(prompt, systemInstruction) {
+        const delays = [1000, 2000, 4000, 8000, 16000];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        
+        const payload = {
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+        };
+        if (systemInstruction) {
+            payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+        }
+
+        for (let i = 0; i < delays.length; i++) {
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+                return JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text);
+            } catch (error) {
+                if (i === delays.length - 1) return null;
+                await new Promise(res => setTimeout(res, delays[i]));
+            }
+        }
+    }
+
+    async function applyCustomTheme() {
+        const input = document.getElementById('custom-theme-input').value.trim();
+        if (!input) return;
+
+        const btn = document.getElementById('gen-theme-btn');
+        btn.innerText = "✨ CRIANDO...";
+        btn.disabled = true;
+
+        const prompt = `Crie um reskin para o jogo 'Apóstolos e Canibais' com o tema: '${input}'.
+Retorne um JSON estrito com as exatas propriedades:
+"title": título do jogo em maiúsculas (ex: "O ENIGMA ESPACIAL"),
+"themeGood": nome da facção boa no plural (ex: "Astronautas"),
+"themeBad": nome da facção ruim no plural (ex: "Aliens"),
+"colorGood": cor hex brilhante para a facção boa (ex: "#00ffff"),
+"colorBad": cor hex ameaçadora para a facção ruim (ex: "#ff0000"),
+"objective": texto curto do objetivo,
+"ruleDanger": texto curto explicando a regra de ouro (ex: "Se os Aliens forem maioria em qualquer lado, eles abduzem os Astronautas!")`;
+
+        const sys = "Você é um criador de jogos retrô. Gere apenas JSON válido e use cores legíveis sobre fundo escuro.";
+
+        const newTheme = await callGeminiJSON(prompt, sys);
+        
+        if (newTheme) {
+            themeGood = newTheme.themeGood || themeGood;
+            themeBad = newTheme.themeBad || themeBad;
+            themeColorGood = newTheme.colorGood || themeColorGood;
+            themeColorBad = newTheme.colorBad || themeColorBad;
+            
+            document.getElementById('main-title').innerText = newTheme.title;
+            document.getElementById('rule-objective').innerText = "OBJETIVO: " + newTheme.objective;
+            document.getElementById('rule-danger').innerText = newTheme.ruleDanger;
+            document.title = newTheme.title;
+            
+            btn.innerText = "✨ TEMA APLICADO!";
+            setTimeout(() => { btn.innerText = "✨ GERAR NOVO TEMA"; btn.disabled = false; }, 3000);
+            
+            draw(); 
+        } else {
+            btn.innerText = "ERRO. TENTE DE NOVO";
+            setTimeout(() => { btn.innerText = "✨ GERAR TEMA"; btn.disabled = false; }, 3000);
+        }
+    }
+
+    async function askOracle() {
+        if (!isPlaying || isAnimatingBoat) return;
+        
+        const oracleModal = document.getElementById('oracle-modal');
+        const oracleText = document.getElementById('oracle-text');
+        
+        oracleModal.classList.remove('hidden');
+        oracleText.innerText = "✨ Lendo as águas do rio misterioso...";
+        oracleText.style.animation = "pulse 1s infinite";
+
+        let leftA = bankLeft.filter(c=>c==='A').length, leftC = bankLeft.filter(c=>c==='C').length;
+        let rightA = bankRight.filter(c=>c==='A').length, rightC = bankRight.filter(c=>c==='C').length;
+        let boatA = boat.filter(c=>c==='A').length, boatC = boat.filter(c=>c==='C').length;
+
+        const prompt = `Estou jogando um enigma. Regra: a facção '${themeBad}' nunca pode ser maioria contra '${themeGood}'.
+Estado atual:
+- Margem Esquerda: ${leftA} ${themeGood}, ${leftC} ${themeBad}.
+- Margem Direita: ${rightA} ${themeGood}, ${rightC} ${themeBad}.
+- Barco (está na margem ${boatSide === 'left' ? 'Esquerda' : 'Direita'}): ${boatA} ${themeGood}, ${boatC} ${themeBad} a bordo.
+Dê uma dica curta e mística (máximo 2 linhas) de qual deveria ser o próximo movimento.`;
+
+        const sys = "Você é um antigo oráculo de um jogo retrô 8-bit. Responda em português com um tom misterioso e útil. Dê uma dica baseada na lógica do jogo sem dar a solução completa imediatamente.";
+        
+        const answer = await callGemini(prompt, sys);
+        
+        oracleText.style.animation = "none";
+        oracleText.innerText = answer;
+    }
+
+    window.closeOracle = function() {
+        document.getElementById('oracle-modal').classList.add('hidden');
+    }
+
+    async function generateEndingStory(result, moves, time) {
+        const storyBox = document.getElementById('story-box');
+        storyBox.innerText = "✨ Tecendo a crônica da sua jornada nas estrelas...";
+        
+        const prompt = result === 'Vitória' 
+            ? `O jogador venceu o enigma transportando todos os ${themeGood} em ${moves} movimentos e ${time} segundos. Escreva um parágrafo épico (até 3 linhas) parabenizando e narrando a travessia segura de todos, escapando dos ${themeBad}.`
+            : `O jogador perdeu o desafio após ${moves} movimentos e ${time} segundos. Os ${themeBad} ficaram em maioria e atacaram os ${themeGood}. Escreva um parágrafo tragicômico (até 3 linhas) de fantasia sombria sobre esse fim terrível no rio.`;
+        
+        const sys = "Você é o narrador onisciente de um jogo de fliperama retrô. Crie textos imersivos, intensos e curtos.";
+        const story = await callGemini(prompt, sys);
+        storyBox.innerText = story;
+    }
+
+    // ==========================================
+    // SISTEMA DE ÁUDIO E NOVA BANDA SONORA 8-BIT
+    // ==========================================
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+    let bgmSequence = null;
+
+    function initAudio() {
+        if (!audioCtx) { audioCtx = new AudioContext(); }
+        if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+    }
+
+    function playSFX(type) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'select') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(600, now);
+            osc.frequency.exponentialRampToValueAtTime(800, now + 0.1);
+            gainNode.gain.setValueAtTime(0.1, now);
+            gainNode.gain.linearRampToValueAtTime(0, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        } else if (type === 'move') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(100, now);
+            osc.frequency.linearRampToValueAtTime(80, now + 0.5);
+            gainNode.gain.setValueAtTime(0.2, now);
+            gainNode.gain.linearRampToValueAtTime(0, now + 0.5);
+            osc.start(now);
+            osc.stop(now + 0.5);
+        } else if (type === 'gameover') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.linearRampToValueAtTime(100, now + 0.8);
+            gainNode.gain.setValueAtTime(0.3, now);
+            gainNode.gain.linearRampToValueAtTime(0, now + 1.5);
+            osc.start(now);
+            osc.stop(now + 1.5);
+        } else if (type === 'win') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554, now + 0.1);
+            osc.frequency.setValueAtTime(659, now + 0.2);
+            osc.frequency.setValueAtTime(880, now + 0.3);
+            gainNode.gain.setValueAtTime(0.1, now);
+            gainNode.gain.linearRampToValueAtTime(0, now + 0.8);
+            osc.start(now);
+            osc.stop(now + 0.8);
+        }
+    }
+
+    const melody = [
+        { note: 220.00, duration: 0.50 }, // A3
+        { note: 261.63, duration: 0.50 }, // C4
+        { note: 329.63, duration: 1.00 }, // E4
+        { note: 349.23, duration: 0.50 }, // F4
+        { note: 329.63, duration: 0.50 }, // E4
+        { note: 293.66, duration: 1.00 }, // D4
+        { note: 246.94, duration: 0.50 }, // B3
+        { note: 261.63, duration: 0.50 }, // C4
+        { note: 220.00, duration: 1.50 }, // A3 longa
+        { note: 0, duration: 0.50 }       // Pausa
+    ];
+    let noteIndex = 0;
+    let nextNoteTime = 0;
+
+    function scheduleBGM() {
+        if (!isPlaying || !audioCtx) return;
+        while (nextNoteTime < audioCtx.currentTime + 0.1) {
+            const currentNote = melody[noteIndex];
+            if (currentNote.note > 0) {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.value = currentNote.note;
+                
+                gain.gain.setValueAtTime(0.04, nextNoteTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, nextNoteTime + currentNote.duration - 0.05);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(nextNoteTime);
+                osc.stop(nextNoteTime + currentNote.duration);
+            }
+            nextNoteTime += currentNote.duration;
+            noteIndex = (noteIndex + 1) % melody.length;
+        }
+        bgmSequence = requestAnimationFrame(scheduleBGM);
+    }
+
+    function startBGM() {
+        if (audioCtx) {
+            nextNoteTime = audioCtx.currentTime + 0.1;
+            noteIndex = 0;
+            scheduleBGM();
+        }
+    }
+
+    function stopBGM() {
+        if (bgmSequence) cancelAnimationFrame(bgmSequence);
+    }
+
+    // Estado do Jogo
+    let isPlaying = false;
+    let animationId;
+    let moves = 0;
+    let startTime = 0;
+    let elapsedTime = 0;
+    let gameStatus = ''; 
+    
+    let bankLeft = [], bankRight = [], boat = [];
+    let boatSide = 'left';
+    let isAnimatingBoat = false;
+    let boatVisualX = 250;
+    const BOAT_LEFT_X = 250, BOAT_RIGHT_X = 430;
+
+    const slots = {
+        left: [ {x:30,y:350}, {x:90,y:350}, {x:150,y:350}, {x:30,y:440}, {x:90,y:440}, {x:150,y:440} ],
+        right: [ {x:590,y:350}, {x:650,y:350}, {x:710,y:350}, {x:590,y:440}, {x:650,y:440}, {x:710,y:440} ],
+        boat: [ {offsetX:20,offsetY:20}, {offsetX:70,offsetY:20} ]
+    };
+
+    // ==========================================
+    // SISTEMA DE SALVAR E CARREGAR (Modificado para memória local no Canvas)
+    // ==========================================
+    window.saveScore = function() {
+        const name = playerNameInput.value.trim().toUpperCase() || 'ANÔNIMO';
+        document.getElementById('save-btn').disabled = true;
+        document.getElementById('save-btn').innerText = 'SALVANDO...';
+
+        const scoreData = {
+            name: name,
+            status: gameStatus,
+            moves: moves,
+            time: elapsedTime,
+            timestamp: Date.now()
+        };
+
+        if (database) {
+            database.ref('ranking').push(scoreData, () => {
+                showRanking();
+            });
+        } else {
+            // Salva na memória da sessão enquanto a página estiver aberta
+            localRankingMemory.push(scoreData);
+            showRanking();
+        }
+    }
+
+    window.showRanking = function() {
+        startScreen.classList.add('hidden');
+        endScreen.classList.add('hidden');
+        rankingScreen.classList.remove('hidden');
+
+        const tbody = document.getElementById('ranking-body');
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">CARREGANDO...</td></tr>';
+
+        if (database) {
+            database.ref('ranking').once('value').then((snapshot) => {
+                let ranking = [];
+                snapshot.forEach((childSnapshot) => {
+                    ranking.push(childSnapshot.val());
+                });
+                renderRankingTable(ranking);
+            });
+        } else {
+            // Renderiza direto da memória
+            renderRankingTable(localRankingMemory);
+        }
+    }
+
+    function renderRankingTable(ranking) {
+        const tbody = document.getElementById('ranking-body');
+        tbody.innerHTML = '';
+
+        ranking.sort((a, b) => {
+            if (a.status === 'Vitória' && b.status !== 'Vitória') return -1;
+            if (a.status !== 'Vitória' && b.status === 'Vitória') return 1;
+            if (a.moves !== b.moves) return a.moves - b.moves;
+            return a.time - b.time;
+        });
+
+        const top10 = ranking.slice(0, 10);
+
+        if (top10.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">NENHUM REGISTRO GLOBAL</td></tr>';
+            return;
+        }
+
+        top10.forEach((entry, index) => {
+            const statusClass = entry.status === 'Vitória' ? 'rank-win' : 'rank-lose';
+            tbody.innerHTML += `
+                <tr>
+                    <td>#${index + 1}</td>
+                    <td>${entry.name}</td>
+                    <td class="${statusClass}">${entry.status}</td>
+                    <td>${entry.moves}</td>
+                    <td>${entry.time}s</td>
+                </tr>
+            `;
+        });
+    }
+
+    window.hideRanking = function() {
+        rankingScreen.classList.add('hidden');
+        startScreen.remove('hidden');
+    }
+
+    // ==========================================
+    // RENDERIZAÇÃO GRÁFICA & REGRAS
+    // ==========================================
+    function drawPixelChar(ctx, type, x, y) {
+        ctx.save(); ctx.translate(x, y);
+        if (type === 'A') {
+            ctx.fillStyle = themeColorGood; ctx.fillRect(10, 15, 20, 30);
+            ctx.fillStyle = '#ffb703'; ctx.beginPath(); ctx.ellipse(20, -5, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffcdb2'; ctx.fillRect(12, 0, 16, 15);
+            ctx.fillStyle = '#000'; ctx.fillRect(15, 5, 3, 3); ctx.fillRect(22, 5, 3, 3);
+        } else {
+            ctx.fillStyle = themeColorBad; ctx.fillRect(12, 0, 16, 15); ctx.fillRect(10, 15, 20, 20);
+            ctx.fillStyle = '#bc4749'; ctx.fillRect(10, 35, 20, 10); ctx.fillRect(12, 4, 16, 3);
+            ctx.fillStyle = '#e0e1dd'; ctx.fillRect(8, -2, 24, 4);
+            ctx.fillStyle = '#ff0000'; ctx.fillRect(15, 7, 3, 3); ctx.fillRect(22, 7, 3, 3);
+        }
+        ctx.restore();
+    }
+
+    function draw() {
+        ctx.fillStyle = '#0077b6'; ctx.fillRect(200, 0, 400, GAME_HEIGHT);
+        ctx.fillStyle = '#00b4d8';
+        for(let i=0; i<GAME_HEIGHT; i+=40) ctx.fillRect(200, i+(performance.now()/50)%40, 400, 5);
+        ctx.fillStyle = '#386641'; ctx.fillRect(0, 0, 240, GAME_HEIGHT); ctx.fillRect(560, 0, 240, GAME_HEIGHT);
+        ctx.fillStyle = '#6a994e'; ctx.fillRect(230, 0, 10, GAME_HEIGHT); ctx.fillRect(560, 0, 10, GAME_HEIGHT);
+
+        bankLeft.forEach((c, i) => drawPixelChar(ctx, c, slots.left[i].x, slots.left[i].y));
+        bankRight.forEach((c, i) => drawPixelChar(ctx, c, slots.right[i].x, slots.right[i].y));
+
+        ctx.save(); ctx.translate(boatVisualX, 350);
+        ctx.fillStyle = '#6f1d1b'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(120, 0); ctx.lineTo(100, 60); ctx.lineTo(20, 60); ctx.fill();
+        ctx.fillStyle = '#99582a'; ctx.fillRect(-5, -5, 130, 10);
+        boat.forEach((c, i) => drawPixelChar(ctx, c, slots.boat[i].offsetX, slots.boat[i].offsetY - 30));
+        ctx.restore();
+    }
+
+    canvas.addEventListener('mousedown', (e) => handleInteraction(e.clientX, e.clientY));
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleInteraction(e.touches[0].clientX, e.touches[0].clientY); });
+
+    function handleInteraction(clientX, clientY) {
+        if (!isPlaying || isAnimatingBoat) return;
+        const rect = canvas.getBoundingClientRect();
+        const clickX = (clientX - rect.left) * (canvas.width / rect.width);
+        const clickY = (clientY - rect.top) * (canvas.height / rect.height);
+
+        for(let i=0; i<boat.length; i++) {
+            let bx = boatVisualX + slots.boat[i].offsetX; let by = 350 + slots.boat[i].offsetY - 30;
+            if(clickX>bx && clickX<bx+40 && clickY>by && clickY<by+60) {
+                const char = boat.splice(i, 1)[0];
+                boatSide === 'left' ? bankLeft.push(char) : bankRight.push(char);
+                playSFX('select');
+                return;
+            }
+        }
+        if (boatSide === 'left' && boat.length < 2) {
+            for(let i=0; i<bankLeft.length; i++) {
+                if(clickX>slots.left[i].x && clickX<slots.left[i].x+40 && clickY>slots.left[i].y && clickY<slots.left[i].y+60) {
+                    boat.push(bankLeft.splice(i, 1)[0]); 
+                    playSFX('select');
+                    return;
+                }
+            }
+        }
+        if (boatSide === 'right' && boat.length < 2) {
+            for(let i=0; i<bankRight.length; i++) {
+                if(clickX>slots.right[i].x && clickX<slots.right[i].x+40 && clickY>slots.right[i].y && clickY<slots.right[i].y+60) {
+                    boat.push(bankRight.splice(i, 1)[0]); 
+                    playSFX('select');
+                    return;
+                }
+            }
+        }
+    }
+
+    moveBoatBtn.addEventListener('click', () => {
+        if (!isPlaying || isAnimatingBoat || boat.length === 0) return;
+        isAnimatingBoat = true;
+        playSFX('move');
+        moves++;
+        movesCounter.innerText = `Jogadas: ${moves}`;
+    });
+
+    function evaluateGameState() {
+        let leftA = bankLeft.filter(c=>c==='A').length, leftC = bankLeft.filter(c=>c==='C').length;
+        let rightA = bankRight.filter(c=>c==='A').length, rightC = bankRight.filter(c=>c==='C').length;
+        
+        if (boatSide === 'left') { leftA += boat.filter(c=>c==='A').length; leftC += boat.filter(c=>c==='C').length; }
+        else { rightA += boat.filter(c=>c==='A').length; rightC += boat.filter(c=>c==='C').length; }
+
+        if ((leftA > 0 && leftC > leftA) || (rightA > 0 && rightC > rightA)) return endGame('Derrota');
+        if (rightA + rightC === 6) return endGame('Vitória');
+    }
+
+    function update() {
+        if (!isPlaying) return;
+        elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+        timeCounter.innerText = `Tempo: ${elapsedTime}s`;
+
+        if (isAnimatingBoat) {
+            let targetX = boatSide === 'left' ? BOAT_RIGHT_X : BOAT_LEFT_X;
+            boatVisualX += (targetX - boatVisualX) * 0.1;
+            if (Math.abs(targetX - boatVisualX) < 2) {
+                boatVisualX = targetX;
+                boatSide = boatSide === 'left' ? 'right' : 'left';
+                isAnimatingBoat = false;
+                evaluateGameState();
+            }
+        }
+    }
+
+    function gameLoop() {
+        update(); draw();
+        if (isPlaying || isAnimatingBoat) animationId = requestAnimationFrame(gameLoop);
+    }
+
+    window.startGame = function() {
+        initAudio();
+        startBGM();
+        bankLeft = ['A', 'A', 'A', 'C', 'C', 'C']; bankRight = []; boat = [];
+        boatSide = 'left'; boatVisualX = BOAT_LEFT_X;
+        isAnimatingBoat = false; moves = 0; elapsedTime = 0; startTime = Date.now();
+        
+        movesCounter.innerText = `Jogadas: 0`; timeCounter.innerText = `Tempo: 0s`;
+        playerNameInput.value = '';
+        document.getElementById('save-btn').disabled = false;
+        document.getElementById('save-btn').innerText = 'SALVAR NO PLACAR';
+        
+        startScreen.classList.add('hidden'); rankingScreen.classList.add('hidden');
+        endScreen.classList.add('hidden'); moveBoatBtn.style.display = 'block';
+        document.getElementById('oracle-btn').classList.remove('hidden');
+        
+        isPlaying = true; cancelAnimationFrame(animationId); gameLoop();
+    }
+
+    function endGame(result) {
+        isPlaying = false; gameStatus = result;
+        stopBGM();
+        playSFX(result === 'Vitória' ? 'win' : 'gameover');
+        draw();
+        moveBoatBtn.style.display = 'none';
+        document.getElementById('oracle-btn').classList.add('hidden');
+        
+        document.getElementById('end-title').innerText = result === 'Vitória' ? 'ENIGMA RESOLVIDO!' : 'FALHA NA MISSÃO';
+        document.getElementById('end-title').style.color = result === 'Vitória' ? '#2a9d8f' : '#e63946';
+        document.getElementById('end-desc').innerText = result === 'Vitória' ? `Fantástico! Você salvou todos os ${themeGood}.` : `Os ${themeBad} ficaram em maioria e atacaram!`;
+        document.getElementById('end-stats').innerText = `Jogadas: ${moves} | Tempo: ${elapsedTime}s`;
+        document.getElementById('end-stats').className = result === 'Vitória' ? 'win-text' : 'alert-text';
+        
+        endScreen.classList.remove('hidden');
+        generateEndingStory(result, moves, elapsedTime);
+    }
+
+    draw();
+</script>
+</body>
+</html>
