@@ -195,7 +195,17 @@
         .rules-list { color: #c9ada7; font-size: 10px; line-height: 1.6; padding-left: 20px; margin: 0; }
         .rules-list li { margin-bottom: 10px; }
 
-    </style>
+    
+    /* Responsivo mobile (ajuste 2026-12-13) */
+    @media (max-width: 640px) {
+      body { padding: 8px !important; }
+      h1 { font-size: 1.4rem !important; }
+      button, select, input { min-height: 44px; font-size: 1rem !important; }
+      img, canvas, video { max-width: 100% !important; height: auto !important; }
+      [class*="grid"] { grid-template-columns: 1fr !important; }
+      [class*="flex"] { flex-wrap: wrap !important; }
+    }
+</style>
 
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
