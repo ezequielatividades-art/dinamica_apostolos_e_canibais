@@ -36,3 +36,12 @@ Abra o arquivo `index.html` no navegador. Sem instalação, sem dependências.
 
 **Ezequiel Moreira** — gestão de operações, processos e dados.
 [LinkedIn](https://www.linkedin.com/in/ezequielmarcossantosmoreira)
+
+## Recursos do jogo
+
+- **Regras na tela inicial**: objetivo, capacidade do barco e a regra de ouro dos canibais em maioria.
+- **Contadores**: tempo e número de jogadas durante a partida.
+- **Placar/Ranking**: registro de resultados por tempo e jogadas.
+- **Oráculo**: botão de dica durante o jogo, pensado para ajudar o jogador travado a pensar no próximo movimento.
+- **Gerar tema**: variação do desafio com outros personagens (ex.: gatos vs. cachorros), mantendo a mesma lógica.
+- **Efeitos sonoros** de vitória e derrota.
